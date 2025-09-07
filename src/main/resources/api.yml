@@ -18,6 +18,25 @@ tags:
   - name: private
     description: Private Access API Method
 paths:
+  /:
+    get:
+      tags:
+        - public
+      summary: Get all users
+      operationId: getAllUsers
+      description: |
+        Get All Users
+      responses:
+        '200':
+          description: success get all users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserResponse'
+        '400':
+          description: bad input parameter
   /recovery-password:
     post:
       tags:
@@ -122,6 +141,15 @@ components:
         password:
           type: string
           example: "123456789"
+    UserResponse:
+      type: object
+      properties:
+        email:
+          type: string
+          example: jorgepallol1@gmail.com
+        name:
+          type: string
+          example: jorge
     RecoveryPasswordRequest:
       type: object
       required:

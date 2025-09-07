@@ -61,7 +61,7 @@ openApiGenerate {
 	inputSpec = "$projectDir/src/main/resources/api.yml".toString() // Ubicación de tu archivo YAML
 	outputDir = "$projectDir/generated".toString()
 	apiPackage = "com.shoppingcart.user.api" // Paquete para las clases de API
-	modelPackage = "com.shoppingcart.user.model" // Paquete para los DTOs
+	modelPackage = "com.shoppingcart.user.dto" // Paquete para los DTOs
 	configOptions = [
 			dateLibrary: "java8", // O ajusta según tu preferencia
 			interfaceOnly : "true", // Genera solo interfaces, no implementaciones

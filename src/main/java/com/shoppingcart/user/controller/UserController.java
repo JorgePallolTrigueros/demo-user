@@ -1,12 +1,10 @@
 package com.shoppingcart.user.controller;
 
+import com.shoppingcart.user.api.DefaultApi;
 import com.shoppingcart.user.api.LoginApi;
 import com.shoppingcart.user.api.RecoveryPasswordApi;
 import com.shoppingcart.user.api.SignUpApi;
-import com.shoppingcart.user.dto.JwtResponse;
-import com.shoppingcart.user.dto.LoginRequest;
-import com.shoppingcart.user.dto.RecoveryPasswordRequest;
-import com.shoppingcart.user.dto.SignUpRequest;
+import com.shoppingcart.user.dto.*;
 import com.shoppingcart.user.service.password.PasswordRecoverService;
 import com.shoppingcart.user.service.user.UserService;
 import lombok.RequiredArgsConstructor;
@@ -15,12 +13,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.request.NativeWebRequest;
 
+import java.util.List;
 import java.util.Optional;
 
 @RestController
 @RequestMapping("/v1/user")
 @RequiredArgsConstructor
-    public class UserController implements LoginApi, SignUpApi, RecoveryPasswordApi {
+    public class UserController implements LoginApi, SignUpApi, RecoveryPasswordApi, DefaultApi {
 
         // 1. API
         // 2. Servicio
@@ -54,5 +53,10 @@ import java.util.Optional;
     @Override
     public ResponseEntity<JwtResponse> signUp(SignUpRequest signUpRequest) {
         return ResponseEntity.ok(userService.signUp(signUpRequest));
+    }
+
+    @Override
+    public ResponseEntity<List<UserResponse>> getAllUsers() {
+        return ResponseEntity.ok(userService.getAllUsers());
     }
 }

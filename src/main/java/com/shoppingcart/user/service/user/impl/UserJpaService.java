@@ -17,6 +17,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Date;
+import java.util.List;
 import java.util.Optional;
 
 @Slf4j
@@ -62,6 +63,19 @@ public class UserJpaService implements UserService {
         final String jwt = jwtService.generateToken(userDetails);
 
         return new JwtResponse(jwt);
+    }
+
+    @Override
+    public List<UserResponse> getAllUsers() {
+        return userRepository
+                .findAll()
+                .stream()
+                .map(userEntity -> {
+                    final UserResponse userResponse = new UserResponse();
+                    userResponse.setEmail(userEntity.getEmail());
+                    userResponse.setName(userEntity.getName());
+                    return userResponse;
+                }).toList();
     }
 
 }
