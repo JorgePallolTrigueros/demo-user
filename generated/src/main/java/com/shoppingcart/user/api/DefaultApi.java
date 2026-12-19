@@ -34,7 +34,7 @@ import jakarta.annotation.Generated;
 
 @Generated(value = "org.openapitools.codegen.languages.SpringCodegen")
 @Validated
-@Tag(name = "public", description = "Public Access API  Method")
+@Tag(name = "private", description = "Public Access API  Method")
 public interface DefaultApi {
 
     default Optional<NativeWebRequest> getRequest() {
@@ -50,9 +50,10 @@ public interface DefaultApi {
      */
     @Operation(
         operationId = "getAllUsers",
-        summary = "Get all users",
+        summary = "Consultar las cuentas como administrador",
+        security = { @SecurityRequirement(name = "bearerAuth") },
         description = "Get All Users ",
-        tags = { "public" },
+        tags = { "private" },
         responses = {
             @ApiResponse(responseCode = "200", description = "success get all users", content = {
                 @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = UserResponse.class)))
@@ -62,7 +63,7 @@ public interface DefaultApi {
     )
     @RequestMapping(
         method = RequestMethod.GET,
-        value = "/",
+        value = {"", "/"},
         produces = { "application/json" }
     )
     
@@ -72,7 +73,7 @@ public interface DefaultApi {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
                 if (mediaType.isCompatibleWith(MediaType.valueOf("application/json"))) {
-                    String exampleString = "[ { \"name\" : \"jorge\", \"email\" : \"jorgepallol1@gmail.com\" }, { \"name\" : \"jorge\", \"email\" : \"jorgepallol1@gmail.com\" } ]";
+                    String exampleString = "[]";
                     ApiUtil.setExampleResponse(request, "application/json", exampleString);
                     break;
                 }

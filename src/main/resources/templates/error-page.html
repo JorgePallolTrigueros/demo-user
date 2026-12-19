@@ -1,15 +1,18 @@
-<!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <title>Error</title>
-    <meta charset="UTF-8">
-    <link rel="stylesheet" th:href="@{/css/styles.css}">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Enlace no disponible · Mi cuenta</title>
+  <link rel="stylesheet" th:href="@{/css/recuperar.css}">
 </head>
 <body>
-<div class="container">
-    <h1>¡Algo salió mal!</h1>
-    <p th:text="${error}">Mensaje de error</p>
-    <a th:href="@{/login}" class="btn btn-primary">Ir al login</a>
-</div>
+  <main>
+    <p class="marca"><span aria-hidden="true"></span> Mi cuenta</p>
+    <h1>Enlace no disponible</h1>
+    <p>Este enlace ha caducado o ya se ha utilizado. Solicita otro desde la aplicación y abre el mensaje más reciente.</p>
+    <p>Dispondrás de cinco minutos para elegir una contraseña.</p>
+  </main>
 </body>
 </html>

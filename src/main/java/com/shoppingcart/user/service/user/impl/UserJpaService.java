@@ -1,81 +1,58 @@
 package com.shoppingcart.user.service.user.impl;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Date;
+import static com.shoppingcart.user.util.AppUtil.validPassword;
+import java.util.List;
+import java.util.Locale;
 import com.shoppingcart.user.dao.entity.UserEntity;
 import com.shoppingcart.user.dao.repository.UserRepository;
 import com.shoppingcart.user.dto.*;
-import com.shoppingcart.user.service.notification.UserNotificationService;
-import com.shoppingcart.user.service.user.JpaUserDetailService;
-import com.shoppingcart.user.service.user.JwtService;
-import com.shoppingcart.user.service.user.UserService;
+import com.shoppingcart.user.service.user.*;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.Date;
-import java.util.List;
-import java.util.Optional;
-
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class UserJpaService implements UserService {
-
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
-    private final JpaUserDetailService userDetailService;
-
-
 
     @Override
-    public JwtResponse login(LoginRequest loginRequest) {
-        try {
-            authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(loginRequest.getUser(), loginRequest.getPassword()));
-        } catch (BadCredentialsException e) {
-            throw new RuntimeException("Incorrect username or password", e);
+    public JwtResponse login(LoginRequest input) {
+        if (input == null || input.getPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException();
         }
-
-        final UserDetails userDetails = userDetailService.loadUserByUsername(loginRequest.getUser());
-        final String jwt = jwtService.generateToken(userDetails);
-
-        return new JwtResponse(jwt);
+        String email = input.getUser().strip().toLowerCase(Locale.ROOT);
+        var auth = authenticationManager.authenticate(
+                UsernamePasswordAuthenticationToken.unauthenticated(email, input.getPassword()));
+        var account = (JpaUserDetailService.Account) auth.getPrincipal();
+        return new JwtResponse(jwtService.issue(account.getUsername(), account.role, account.version));
     }
 
     @Override
-    public JwtResponse signUp(SignUpRequest signUpRequest) {
-        UserEntity userEntity = new UserEntity();
-        userEntity.setName(signUpRequest.getName());
-        userEntity.setEmail(signUpRequest.getEmail());
-        userEntity.setAddress(signUpRequest.getAddress());
-        userEntity.setPhoneNumber(signUpRequest.getPhoneNumber());
-        userEntity.setPassword(passwordEncoder.encode(signUpRequest.getPassword()));
-        userEntity.setCreatedAt(new Date());
-        userEntity.setRol("GUEST");
-        userRepository.saveAndFlush(userEntity);
-
-        final UserDetails userDetails = userDetailService.loadUserByUsername(signUpRequest.getEmail());
-        final String jwt = jwtService.generateToken(userDetails);
-
-        return new JwtResponse(jwt);
+    public JwtResponse signUp(SignUpRequest input) {
+        if (input == null || !validPassword(input.getPassword())) throw new IllegalArgumentException();
+        var user = new UserEntity();
+        user.setName(input.getName().strip());
+        user.setEmail(input.getEmail().strip().toLowerCase(Locale.ROOT));
+        user.setAddress(input.getAddress().strip());
+        user.setPhoneNumber(input.getPhoneNumber().strip());
+        user.setPassword(passwordEncoder.encode(input.getPassword()));
+        user.setCreatedAt(new Date());
+        user.setRol("GUEST");
+        userRepository.saveAndFlush(user);
+        return new JwtResponse(jwtService.issue(user.getEmail(), user.getRol(), JwtService.version(user.getPassword())));
     }
 
     @Override
     public List<UserResponse> getAllUsers() {
-        return userRepository
-                .findAll()
-                .stream()
-                .map(userEntity -> {
-                    final UserResponse userResponse = new UserResponse();
-                    userResponse.setEmail(userEntity.getEmail());
-                    userResponse.setName(userEntity.getName());
-                    return userResponse;
-                }).toList();
+        return userRepository.findAll().stream()
+                .map(user -> new UserResponse().email(user.getEmail()).name(user.getName())).toList();
     }
-
 }

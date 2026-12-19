@@ -1,15 +1,12 @@
 package com.shoppingcart.user.util;
 
-import lombok.experimental.UtilityClass;
+import java.nio.charset.StandardCharsets;
 
-import java.util.Date;
-import java.util.concurrent.TimeUnit;
+public final class AppUtil {
+    private AppUtil() {}
 
-@UtilityClass
-public class AppUtil {
-
-    public long minutesDiff(Date fecha1, Date fecha2) {
-        long diffInMilliseconds = Math.abs(fecha1.getTime() - fecha2.getTime());
-        return TimeUnit.MILLISECONDS.toMinutes(diffInMilliseconds);
+    public static boolean validPassword(String password) {
+        return password != null && !password.isBlank() && password.length() >= 12
+                && password.getBytes(StandardCharsets.UTF_8).length <= 72;
     }
 }

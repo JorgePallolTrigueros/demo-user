@@ -47,8 +47,9 @@ public class LoginRequest {
    * @return user
   */
   @NotNull 
-  @Schema(name = "user", example = "jorge", requiredMode = Schema.RequiredMode.REQUIRED)
+  @Schema(name = "user", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("user")
+  @NotBlank @Size(min = 1, max = 254) @Email
   public String getUser() {
     return user;
   }
@@ -67,8 +68,9 @@ public class LoginRequest {
    * @return password
   */
   @NotNull 
-  @Schema(name = "password", example = "123456789", requiredMode = Schema.RequiredMode.REQUIRED)
+  @Schema(name = "password", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("password")
+  @NotBlank @Size(min = 1, max = 72)
   public String getPassword() {
     return password;
   }
@@ -96,24 +98,5 @@ public class LoginRequest {
   }
 
   @Override
-  public String toString() {
-    StringBuilder sb = new StringBuilder();
-    sb.append("class LoginRequest {\n");
-    sb.append("    user: ").append(toIndentedString(user)).append("\n");
-    sb.append("    password: ").append(toIndentedString(password)).append("\n");
-    sb.append("}");
-    return sb.toString();
-  }
-
-  /**
-   * Convert the given object to string with each line indented by 4 spaces
-   * (except the first line).
-   */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
-  }
+  public String toString() { return "LoginRequest [datos privados]"; }
 }
-

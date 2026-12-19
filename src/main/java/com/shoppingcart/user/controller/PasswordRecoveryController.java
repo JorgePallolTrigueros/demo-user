@@ -1,58 +1,38 @@
 package com.shoppingcart.user.controller;
 
 import com.shoppingcart.user.service.password.PasswordRecoverService;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import static com.shoppingcart.user.util.AppUtil.validPassword;
 
 @Controller
 @RequiredArgsConstructor
 public class PasswordRecoveryController {
-
-    private final PasswordRecoverService passwordRecoverService;
-
+    private final PasswordRecoverService recovery;
 
     @GetMapping("/reset-password/{uuid}")
-    public String showPasswordResetPage(@PathVariable String uuid, Model model) {
-        if (!passwordRecoverService.tokenIsValid(uuid)) {
-            model.addAttribute("error", "El enlace de recuperación no es válido.");
-            return "error-page";  // Mostrar una página de error en caso de UUID inválido
-        }
+    public String form(@PathVariable String uuid, Model model, HttpServletResponse response) {
+        if (!recovery.tokenIsValid(uuid)) return expired(response);
         model.addAttribute("uuid", uuid);
         return "reset-password";
     }
 
     @PostMapping("/reset-password/{uuid}")
-    public String handlePasswordReset(
-            @PathVariable String uuid,
-            @RequestParam("password") String password,
-            @RequestParam("confirmPassword") String confirmPassword,
-            Model model,
-            RedirectAttributes redirectAttributes) {
-
-        if (!passwordRecoverService.tokenIsValid(uuid)) {
-            model.addAttribute("error", "El enlace de recuperación no es válido.");
-            return "error-page";
+    public String reset(@PathVariable String uuid, @RequestParam String password, @RequestParam String confirmPassword,
+                        Model model, HttpServletResponse response) {
+        if (!validPassword(password) || !password.equals(confirmPassword)) {
+            model.addAttribute("error", "Revisa la longitud y confirma que las dos contraseñas coinciden.");
+            response.setStatus(400);
+            return form(uuid, model, response);
         }
-
-        if (!password.equals(confirmPassword)) {
-            model.addAttribute("uuid", uuid);
-            model.addAttribute("error", "Las contraseñas no coinciden.");
-            return "reset-password";
-        }
-
-
-        try {
-            passwordRecoverService.changePassword(uuid,password,confirmPassword);
-        }catch (final Exception ex){
-            model.addAttribute("error", "Ocurrio un error al cambiar la contraseña: "+ex.getMessage());
-            return "error-page";
-        }
-
-        redirectAttributes.addFlashAttribute("message", "Contraseña reestablecida exitosamente.");
-        return "password-changed";  // Redirigir a la página de login
+        return recovery.changePassword(uuid, password, confirmPassword) ? "password-changed" : expired(response);
     }
 
+    private String expired(HttpServletResponse response) {
+        response.setStatus(410);
+        return "error-page";
+    }
 }

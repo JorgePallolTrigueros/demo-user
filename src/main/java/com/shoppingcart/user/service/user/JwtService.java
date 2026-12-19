@@ -1,73 +1,56 @@
 package com.shoppingcart.user.service.user;
 
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
+import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import java.time.Clock;
+import java.time.Duration;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Base64;
+import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.stereotype.Component;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.*;
 
-import java.util.Date;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
-import java.util.function.Function;
-
-@Component
+@Configuration(proxyBeanMethods = false)
 public class JwtService {
+    private final JwtEncoder encoder;
+    private final Clock clock;
+    private final long expiration;
 
-
-    @Value("${jwt.secret}")
-    private String secret;
-
-    @Value("${jwt.expiration}")
-    private long expiration;
-
-    public String generateToken(UserDetails userDetails) {
-        Map<String, Object> claims = new HashMap<>();
-
-        final Optional<? extends GrantedAuthority> firstRole = userDetails.getAuthorities().stream().findFirst();
-
-        firstRole.ifPresent(grantedAuthority -> claims.put("rol", grantedAuthority.getAuthority()));
-
-        return createToken(claims, userDetails.getUsername());
+    public JwtService(SecretKey key, Clock clock, @Value("${jwt.expiration}") long expiration) {
+        if (expiration < 1000 || expiration > 86_400_000) throw new IllegalStateException("JWT_EXPIRATION_MS fuera de rango.");
+        this.clock = clock;
+        this.expiration = expiration;
+        this.encoder = new NimbusJwtEncoder(new ImmutableSecret<>(key));
     }
 
-    private String createToken(Map<String, Object> claims, String subject) {
-        return Jwts.builder()
-                .setClaims(claims)
-                .setSubject(subject)
-                .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis() + expiration))
-                .signWith(SignatureAlgorithm.HS256, secret)
-                .compact();
+    @Bean
+    JwtDecoder decoder(SecretKey key) {
+        var decoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
+        var dates = new JwtTimestampValidator(Duration.ZERO);
+        dates.setClock(clock);
+        decoder.setJwtValidator(dates);
+        return decoder;
     }
 
-    public Boolean validateToken(String token, UserDetails userDetails) {
-        final String username = extractUsername(token);
-        return (username.equals(userDetails.getUsername()) && !isTokenExpired(token));
+    public String issue(String email, String role, String version) {
+        var now = clock.instant();
+        var claims = JwtClaimsSet.builder().subject(email).claim("rol", role).claim("ver", version)
+                .issuedAt(now).expiresAt(now.plusMillis(expiration)).build();
+        var header = JwsHeader.with(MacAlgorithm.HS256).type("JWT").build();
+        return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
     }
 
-    public String extractUsername(String token) {
-        return extractClaim(token, Claims::getSubject);
+    // Al cambiar la clave cambia también la sal aleatoria de BCrypt. La huella no revela el hash de acceso.
+    public static String version(String encoded) {
+        try {
+            byte[] fingerprint = MessageDigest.getInstance("SHA-256").digest(encoded.getBytes(StandardCharsets.UTF_8));
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(fingerprint);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException(ex);
+        }
     }
-
-    public Date extractExpiration(String token) {
-        return extractClaim(token, Claims::getExpiration);
-    }
-
-    public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
-        final Claims claims = extractAllClaims(token);
-        return claimsResolver.apply(claims);
-    }
-
-    private Claims extractAllClaims(String token) {
-        return Jwts.parser().setSigningKey(secret).parseClaimsJws(token).getBody();
-    }
-
-    private Boolean isTokenExpired(String token) {
-        return extractExpiration(token).before(new Date());
-    }
-
 }

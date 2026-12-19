@@ -70,12 +70,12 @@ public interface SignUpApi {
     )
     
     default ResponseEntity<JwtResponse> signUp(
-        @Parameter(name = "SignUpRequest", description = "") @Valid @RequestBody(required = false) SignUpRequest signUpRequest
+        @Parameter(name = "SignUpRequest", description = "") @Valid @RequestBody SignUpRequest signUpRequest
     ) {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
                 if (mediaType.isCompatibleWith(MediaType.valueOf("application/json"))) {
-                    String exampleString = "{ \"jwt\" : \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVC.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c\" }";
+                    String exampleString = "{\"jwt\":\"\"}";
                     ApiUtil.setExampleResponse(request, "application/json", exampleString);
                     break;
                 }
