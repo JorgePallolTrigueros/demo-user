@@ -70,12 +70,12 @@ public interface LoginApi {
     )
     
     default ResponseEntity<JwtResponse> login(
-        @Parameter(name = "LoginRequest", description = "") @Valid @RequestBody(required = false) LoginRequest loginRequest
+        @Parameter(name = "LoginRequest", description = "") @Valid @RequestBody LoginRequest loginRequest
     ) {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
                 if (mediaType.isCompatibleWith(MediaType.valueOf("application/json"))) {
-                    String exampleString = "{ \"jwt\" : \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVC.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c\" }";
+                    String exampleString = "{\"jwt\":\"\"}";
                     ApiUtil.setExampleResponse(request, "application/json", exampleString);
                     break;
                 }

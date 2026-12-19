@@ -35,7 +35,7 @@ public class UserResponse {
    * @return email
   */
   
-  @Schema(name = "email", example = "jorgepallol1@gmail.com", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @Schema(name = "email", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("email")
   public String getEmail() {
     return email;
@@ -55,7 +55,7 @@ public class UserResponse {
    * @return name
   */
   
-  @Schema(name = "name", example = "jorge", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @Schema(name = "name", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("name")
   public String getName() {
     return name;
@@ -84,24 +84,5 @@ public class UserResponse {
   }
 
   @Override
-  public String toString() {
-    StringBuilder sb = new StringBuilder();
-    sb.append("class UserResponse {\n");
-    sb.append("    email: ").append(toIndentedString(email)).append("\n");
-    sb.append("    name: ").append(toIndentedString(name)).append("\n");
-    sb.append("}");
-    return sb.toString();
-  }
-
-  /**
-   * Convert the given object to string with each line indented by 4 spaces
-   * (except the first line).
-   */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
-  }
+  public String toString() { return "UserResponse [datos privados]"; }
 }
-

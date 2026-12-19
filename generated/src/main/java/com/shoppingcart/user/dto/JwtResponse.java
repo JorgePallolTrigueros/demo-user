@@ -44,7 +44,7 @@ public class JwtResponse {
    * @return jwt
   */
   @NotNull 
-  @Schema(name = "jwt", example = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVC.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c", requiredMode = Schema.RequiredMode.REQUIRED)
+  @Schema(name = "jwt", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("jwt")
   public String getJwt() {
     return jwt;
@@ -72,23 +72,5 @@ public class JwtResponse {
   }
 
   @Override
-  public String toString() {
-    StringBuilder sb = new StringBuilder();
-    sb.append("class JwtResponse {\n");
-    sb.append("    jwt: ").append(toIndentedString(jwt)).append("\n");
-    sb.append("}");
-    return sb.toString();
-  }
-
-  /**
-   * Convert the given object to string with each line indented by 4 spaces
-   * (except the first line).
-   */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
-  }
+  public String toString() { return "JwtResponse [datos privados]"; }
 }
-

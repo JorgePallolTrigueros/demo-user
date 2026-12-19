@@ -66,7 +66,7 @@ public interface RecoveryPasswordApi {
     )
     
     default ResponseEntity<Void> recoverPassword(
-        @Parameter(name = "RecoveryPasswordRequest", description = "") @Valid @RequestBody(required = false) RecoveryPasswordRequest recoveryPasswordRequest
+        @Parameter(name = "RecoveryPasswordRequest", description = "") @Valid @RequestBody RecoveryPasswordRequest recoveryPasswordRequest
     ) {
         return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
 

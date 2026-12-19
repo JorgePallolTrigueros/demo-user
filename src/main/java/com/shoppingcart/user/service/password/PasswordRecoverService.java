@@ -1,130 +1,110 @@
 package com.shoppingcart.user.service.password;
 
-import com.shoppingcart.user.dao.entity.UserEntity;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
 import com.shoppingcart.user.dao.repository.UserRepository;
-import com.shoppingcart.user.dto.RecoveryPasswordRequest;
 import com.shoppingcart.user.dto.UserDto;
 import com.shoppingcart.user.service.notification.UserNotificationService;
-import com.shoppingcart.user.util.AppUtil;
-import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.apache.catalina.User;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
+import static com.shoppingcart.user.util.AppUtil.validPassword;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PasswordRecoverService {
+    private static final Duration LIFETIME = Duration.ofMinutes(5);
+    private static final Duration COOLDOWN = Duration.ofMinutes(1);
+    private record Request(String email, Instant created) {}
 
-    public static final int MAX_MIN_TO_WAIT_PASSWORD_CHANGED = 5;
-    public static Map<String, UserDto> tokenUserMap = new HashMap<>();
-    // 1234 -> User(jorge,jorge@gmail.com,1234,.......)
-    // 4567 -> User(Jon,jon@gmail.com,4567...)
-    //.....
+    private final Map<String, Request> requests = new HashMap<>();
+    private final UserNotificationService notifications;
+    private final UserRepository users;
+    private final PasswordEncoder encoder;
+    private final Clock clock;
 
-    private final UserNotificationService userNotificationService;
-    private final UserRepository userRepository;
+    @Async
+    public void recoverPassword(String address) {
+        String email = address.strip().toLowerCase(Locale.ROOT);
+        var user = users.findById(email).orElse(null);
+        if (user == null) return;
 
-    public boolean tokenIsValid(String token){
-        return tokenUserMap.containsKey(token);
-    }
-
-    public boolean recoverPassword(RecoveryPasswordRequest recoveryPasswordRequest){
-        final Optional<UserEntity> optionalUser = this.userRepository.findById(recoveryPasswordRequest.getEmail());
-        if(optionalUser.isEmpty()){
-            log.info("Usuario {} no encontrado en el metodo recovery password",recoveryPasswordRequest.getEmail());
-            return false;
-        }
-
-        final UserEntity userEntity = optionalUser.get();
-
-        final UserDto user = UserDto
-                .builder()
-                .email(userEntity.getEmail())
-                .name(userEntity.getName())
-                .address(userEntity.getAddress())
-                .phoneNumber(userEntity.getPhoneNumber())
-                .createdAt(userEntity.getCreatedAt())
-                .tokenPasswordCreatedAt(new Date())
-                .token(UUID.randomUUID().toString())
-                .build();
-
-        tokenUserMap.put(user.getToken(),user);
-
-        return userNotificationService.sendRecoveryPasswordNotification(user);
-    }
-
-    // Que es un CRON: es una tarea programada con periodos de ejecucion
-    // * en cualquier momento podemos trabajar numeros 0 - 60 segundos, minutos, 0 - 23 horas, 0 - 6 dias de semana, dias del mes 30,29,28 etc
-    // 0/1 -> ejecutarse al momento cero cada minuto , */1 -> se va a ejecutar al momento cualquiera cada minuto
-    // Segundos    ->  0
-    // Minutos     -> */1
-    // Horas       ->  *
-    // Dias        ->  ? cualquier se usa para dias y semanas
-    // Semanas     -> * cualquier
-    // Meses       -> * cualquier mes
-
-    @Scheduled(cron = "0 */1 * ? * *")
-    public void verifyTokenExpiryEveryMinute(){
-        log.info("Verificar expiracion de tokens");
-        for(UserDto user: tokenUserMap.values()){
-            long minutesPassed = AppUtil.minutesDiff(user.getTokenPasswordCreatedAt(),new Date());
-            if(minutesPassed >= MAX_MIN_TO_WAIT_PASSWORD_CHANGED){
-                log.info("Se ha removido el user: {}",user);
-                tokenUserMap.remove(user.getToken());
-            }
+        String token = UUID.randomUUID().toString();
+        String key = digest(token);
+        if (!reserve(email, key)) return;
+        if (!notifications.sendRecoveryPasswordNotification(new UserDto(email, user.getName(), token))) {
+            discard(key);
         }
     }
 
-    public void changePassword(String token,String password,String password2){
-        final boolean isTokenValid = tokenIsValid(token);
-        if(!isTokenValid){
-            log.info("No es un token valido");
-            throw new RuntimeException("No es un token valido");
-        }
-
-        final UserDto userDto = tokenUserMap.get(token);
-        final String email = userDto.getEmail();
-
-        final Optional<UserEntity> optionalUser = this.userRepository.findById(email);
-
-        if(optionalUser.isEmpty()){
-            log.info("Usuario {} no encontrado en el metodo recovery password",email);
-            throw new RuntimeException("No se ha encontrado el usuario con email "+email);
-        }
-
-        if(!password.equals(password2)){
-            throw new RuntimeException("Las contraseñas deben ser iguales");
-        }
-
-        final UserEntity userEntity = optionalUser.get();
-
-        BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
-        String encodedPassword = passwordEncoder.encode(password); // password en texto plano
-
-        userEntity.setPassword(encodedPassword);
-
-        this.userRepository.saveAndFlush(userEntity);
-
-        final UserDto user = UserDto
-                .builder()
-                .email(userEntity.getEmail())
-                .name(userEntity.getName())
-                .address(userEntity.getAddress())
-                .phoneNumber(userEntity.getPhoneNumber())
-                .createdAt(userEntity.getCreatedAt())
-                .build();
-
-        final boolean notificationSend = userNotificationService.sendPasswordChangedNotification(user);
-        log.info("Notification was send: {}",notificationSend);
+    private synchronized boolean reserve(String email, String key) {
+        Instant now = clock.instant();
+        var pending = requests.values().stream().filter(r -> r.email().equals(email)).findFirst();
+        if (pending.isPresent() && now.isBefore(pending.get().created().plus(COOLDOWN))) return false;
+        requests.values().removeIf(r -> r.email().equals(email));
+        requests.put(key, new Request(email, now));
+        return true;
     }
 
+    @Scheduled(fixedDelay = 60_000)
+    public synchronized void purge() {
+        Instant now = clock.instant();
+        requests.values().removeIf(r -> !now.isBefore(r.created().plus(LIFETIME)));
+    }
 
+    private synchronized void discard(String key) {
+        requests.remove(key);
+    }
 
+    // Consultar y consumir comparten el mismo bloqueo. La caducidad se comprueba en cada acceso.
+    private synchronized Request lookup(String token, boolean consume) {
+        if (token == null || token.length() != 36) return null;
+        String key = digest(token);
+        Request request = requests.get(key);
+        if (request == null) return null;
+        if (!clock.instant().isBefore(request.created().plus(LIFETIME))) {
+            requests.remove(key);
+            return null;
+        }
+        if (consume) requests.remove(key);
+        return request;
+    }
 
+    public boolean tokenIsValid(String token) {
+        return lookup(token, false) != null;
+    }
+
+    public boolean changePassword(String token, String password, String confirmation) {
+        if (!validPassword(password) || !password.equals(confirmation)) return false;
+        Request request = lookup(token, true);
+        if (request == null) return false;
+        var user = users.findById(request.email()).orElse(null);
+        if (user == null) return false;
+        user.setPassword(encoder.encode(password));
+        users.saveAndFlush(user);
+        notifications.sendPasswordChangedNotification(new UserDto(user.getEmail(), user.getName(), null));
+        return true;
+    }
+
+    private static String digest(String token) {
+        try {
+            var sha = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(sha.digest(token.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
 }

@@ -1,0 +1,44 @@
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 1.25rem;
+  color: #173a32;
+  background: radial-gradient(ellipse at 92% 9%, #fff8cc, transparent 56%), #deefe6;
+  font: 1rem/1.55 system-ui, sans-serif;
+}
+main {
+  width: min(100%, 30rem);
+  padding: clamp(1.5rem, 5vw, 3rem);
+  background: #fffefa;
+  border: 1px solid #d5e0d6;
+  border-radius: 1.5rem;
+  box-shadow: 0 1.6rem 4rem #22443518;
+}
+.marca { display: flex; align-items: center; gap: .75rem; margin: 0 0 2rem; font-weight: 700 }
+.marca span { width: 1.2rem; height: .95rem; position: relative; border-radius: .2rem; background: #147253 }
+.marca span::before {
+  content: "";
+  position: absolute;
+  inset: -.56rem .2rem .65rem;
+  border: .14rem solid #147253;
+  border-radius: .8rem .8rem 0 0;
+}
+h1 { margin: 0 0 .9rem; font: 500 clamp(1.9rem, 6vw, 2.65rem)/1.07 Georgia, serif; letter-spacing: -.025em }
+p { color: #39574e }
+form { display: grid; gap: .4rem; margin-top: 1rem }
+label { margin-top: .65rem; font-weight: 600 }
+input, button { width: 100%; padding: .8rem .9rem; border-radius: .55rem; font: inherit }
+input { background: white; border: 1px solid #718a81; min-width: 0 }
+button { margin-top: 1rem; color: white; background: #12684c; border: none; font-weight: 650; cursor: pointer }
+button:hover { background: #0a513a }
+:focus-visible { outline: 3px solid #1f7e71; outline-offset: 3px }
+.error { color: #992e25; margin-bottom: 0 }
+@media (prefers-reduced-motion: no-preference) {
+  main { animation: entrada .35s ease-out both }
+  button { transition: background-color .18s ease }
+  @keyframes entrada { from { opacity: 0; transform: translateY(.6rem) } }
+}

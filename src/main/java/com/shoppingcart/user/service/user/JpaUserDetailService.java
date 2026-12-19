@@ -1,39 +1,32 @@
 package com.shoppingcart.user.service.user;
 
-import com.shoppingcart.user.dao.entity.UserEntity;
 import com.shoppingcart.user.dao.repository.UserRepository;
+import com.shoppingcart.user.dao.entity.UserEntity;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.core.userdetails.*;
 import org.springframework.stereotype.Service;
-
-import java.util.Optional;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 public class JpaUserDetailService implements UserDetailsService {
+    private final UserRepository users;
 
-    private final UserRepository userRepository;
+    public static final class Account extends User {
+        public final String role;
+        public final String version;
+
+        public Account(UserEntity user) {
+            super(user.getEmail(), user.getPassword(), List.of(new SimpleGrantedAuthority(user.getRol())));
+            role = user.getRol();
+            version = JwtService.version(user.getPassword());
+        }
+    }
 
     @Override
-    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        final Optional<UserEntity> optionalUser = userRepository.findById(email);
-
-        if(optionalUser.isEmpty()){
-            throw new UsernameNotFoundException(email);
-        }
-
-        final UserEntity userEntity = optionalUser.get();
-
-        final Set<GrantedAuthority> authorities = Set.of(new SimpleGrantedAuthority(userEntity.getRol()));
-
-        return new org.springframework.security.core.userdetails.User(
-                email,
-                userEntity.getPassword(),
-                authorities);
+    public Account loadUserByUsername(String email) {
+        return users.findById(email).map(Account::new)
+                .orElseThrow(() -> new UsernameNotFoundException("Credenciales incorrectas."));
     }
 }

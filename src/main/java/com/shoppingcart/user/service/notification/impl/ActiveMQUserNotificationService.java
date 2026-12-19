@@ -2,46 +2,41 @@ package com.shoppingcart.user.service.notification.impl;
 
 import com.shoppingcart.user.dto.UserDto;
 import com.shoppingcart.user.service.notification.UserNotificationService;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
+import org.springframework.jms.JmsException;
 import org.springframework.jms.core.JmsTemplate;
 import org.springframework.stereotype.Service;
 
 @Service
-@Slf4j
+@Profile("externo")
 public class ActiveMQUserNotificationService implements UserNotificationService {
+    private final JmsTemplate jms;
+    private final String recoveryQueue;
+    private final String changedQueue;
 
-    private final JmsTemplate jmsTemplate;
-    private final String passwordRecoveryQueue;
-    private final String passwordChangedQueue;
-
-    public ActiveMQUserNotificationService(JmsTemplate jmsTemplate,@Value("password-recovery-queue") String passwordRecoveryQueue,@Value("password-changed-queue") String passwordChangedQueue) {
-        this.jmsTemplate = jmsTemplate;
-        this.passwordRecoveryQueue = passwordRecoveryQueue;
-        this.passwordChangedQueue = passwordChangedQueue;
+    public ActiveMQUserNotificationService(JmsTemplate jms,
+            @Value("${active-mq.password-recovery-queue}") String recoveryQueue,
+            @Value("${active-mq.password-changed-queue}") String changedQueue) {
+        this.jms = jms;
+        this.recoveryQueue = recoveryQueue;
+        this.changedQueue = changedQueue;
     }
 
-    @Override
-    public boolean sendRecoveryPasswordNotification(UserDto user) {
-        try {
-            log.info("Enviando usuario para recuperacion de contraseña: {}",user);
-            jmsTemplate.convertAndSend(passwordRecoveryQueue, user);
-        } catch (Exception e) {
-            log.error("Ocurrio un error al intentar enviar notificacion",e);
-            return false;
-        }
-        return true;
+    @Override public boolean sendRecoveryPasswordNotification(UserDto user) {
+        return send(recoveryQueue, user);
     }
 
-    @Override
-    public boolean sendPasswordChangedNotification(UserDto user) {
+    @Override public boolean sendPasswordChangedNotification(UserDto user) {
+        return send(changedQueue, user);
+    }
+
+    private boolean send(String queue, UserDto user) {
         try {
-            log.info("Enviando notification de contraseña cambiada: {}",user);
-            jmsTemplate.convertAndSend(passwordChangedQueue, user);
-        } catch (Exception e) {
-            log.error("Ocurrio un error al intentar enviar notificacion",e);
+            jms.convertAndSend(queue, user);
+            return true;
+        } catch (JmsException ex) {
             return false;
         }
-        return true;
     }
 }

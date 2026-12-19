@@ -59,8 +59,9 @@ public class SignUpRequest {
    * @return name
   */
   @NotNull 
-  @Schema(name = "name", example = "jorge", requiredMode = Schema.RequiredMode.REQUIRED)
+  @Schema(name = "name", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("name")
+  @NotBlank @Size(min = 1, max = 100)
   public String getName() {
     return name;
   }
@@ -79,8 +80,9 @@ public class SignUpRequest {
    * @return phoneNumber
   */
   @NotNull 
-  @Schema(name = "phoneNumber", example = "123456789", requiredMode = Schema.RequiredMode.REQUIRED)
+  @Schema(name = "phoneNumber", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("phoneNumber")
+  @NotBlank @Size(min = 1, max = 40)
   public String getPhoneNumber() {
     return phoneNumber;
   }
@@ -99,8 +101,9 @@ public class SignUpRequest {
    * @return email
   */
   @NotNull 
-  @Schema(name = "email", example = "jorge@gmail.com", requiredMode = Schema.RequiredMode.REQUIRED)
+  @Schema(name = "email", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("email")
+  @NotBlank @Size(min = 1, max = 254) @Email
   public String getEmail() {
     return email;
   }
@@ -119,8 +122,9 @@ public class SignUpRequest {
    * @return address
   */
   @NotNull 
-  @Schema(name = "address", example = "Barrio del Pilar", requiredMode = Schema.RequiredMode.REQUIRED)
+  @Schema(name = "address", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("address")
+  @NotBlank @Size(min = 1, max = 255)
   public String getAddress() {
     return address;
   }
@@ -139,8 +143,9 @@ public class SignUpRequest {
    * @return user
   */
   @NotNull 
-  @Schema(name = "user", example = "jorge", requiredMode = Schema.RequiredMode.REQUIRED)
+  @Schema(name = "user", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("user")
+  @NotBlank @Size(min = 1, max = 254)
   public String getUser() {
     return user;
   }
@@ -159,8 +164,9 @@ public class SignUpRequest {
    * @return password
   */
   @NotNull 
-  @Schema(name = "password", example = "asd-12345@", requiredMode = Schema.RequiredMode.REQUIRED)
+  @Schema(name = "password", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("password")
+  @NotBlank @Size(min = 12, max = 72)
   public String getPassword() {
     return password;
   }
@@ -192,28 +198,5 @@ public class SignUpRequest {
   }
 
   @Override
-  public String toString() {
-    StringBuilder sb = new StringBuilder();
-    sb.append("class SignUpRequest {\n");
-    sb.append("    name: ").append(toIndentedString(name)).append("\n");
-    sb.append("    phoneNumber: ").append(toIndentedString(phoneNumber)).append("\n");
-    sb.append("    email: ").append(toIndentedString(email)).append("\n");
-    sb.append("    address: ").append(toIndentedString(address)).append("\n");
-    sb.append("    user: ").append(toIndentedString(user)).append("\n");
-    sb.append("    password: ").append(toIndentedString(password)).append("\n");
-    sb.append("}");
-    return sb.toString();
-  }
-
-  /**
-   * Convert the given object to string with each line indented by 4 spaces
-   * (except the first line).
-   */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
-  }
+  public String toString() { return "SignUpRequest [datos privados]"; }
 }
-

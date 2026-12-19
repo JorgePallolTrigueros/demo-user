@@ -35,3 +35,15 @@ out/
 
 ### VS Code ###
 .vscode/
+
+# Secretos y artefactos locales
+.env
+.env.*
+!.env.example
+application-local.*
+*.log
+*.mv.db
+*.trace.db
+*.pem
+*.p12
+*.jks

@@ -1,28 +1,80 @@
-spring:
-  jpa:
-    generate-ddl: true
-    show-sql: true
-    hibernate:
-      ddl-auto: update
-  datasource:
-    platform: mysql
-    driver-class-name: com.mysql.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/microservicio_product_v2?serverTimezone=UTC
-    username: root
-    password: Kojinanjo1@
-  thymeleaf:
-    prefix: classpath:/templates/
-    suffix: .html
-    enabled: true
-
-
 server:
+  address: 127.0.0.1
   port: 8083
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+  servlet:
+    session:
+      timeout: 10m
+      tracking-modes: cookie
+      cookie:
+        name: CUENTASSESSION
+        http-only: true
+        same-site: strict
 
-active-mq:
-  broker-url: tcp://localhost:61616
-  password-recovery-queue: user.password-recovery.queue
+spring:
+  application:
+    name: demo-user
+  profiles:
+    default: demo
+  sql:
+    init:
+      mode: never
+  jpa:
+    generate-ddl: false
+    show-sql: false
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  mvc:
+    log-request-details: false
 
+logging:
+  level:
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: OFF
 jwt:
-  secret: Q2xhdmVDb21wbGVqYURlRGVzY2lmcmFyUXVlTmFkaWVMYVNhYmUxMjM0NTY3ODk=
-  expiration: 3600000  # 1 hora
+  expiration: ${JWT_EXPIRATION_MS:3600000}
+cors:
+  origin: ${CORS_ORIGIN:}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: "!externo"
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.jms.activemq.ActiveMQAutoConfiguration
+
+---
+spring:
+  config:
+    activate:
+      on-profile: externo
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  task:
+    execution:
+      pool:
+        core-size: 2
+        max-size: 4
+        queue-capacity: 64
+  activemq:
+    broker-url: ${ACTIVEMQ_URL}
+    user: ${ACTIVEMQ_USER}
+    password: ${ACTIVEMQ_PASSWORD}
+active-mq:
+  password-recovery-queue: ${PASSWORD_RECOVERY_QUEUE:password-recovery-queue}
+  password-changed-queue: ${PASSWORD_CHANGED_QUEUE:password-changed-queue}
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
